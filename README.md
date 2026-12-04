@@ -169,8 +169,15 @@ with a maximum limit of 10,000.
 
 ### Current values and history
 
-Current values are the latest known reports. A configured topic with no reported
-value has `status: null`.
+Current values are the latest known reports. Besides the raw `status`, each reported
+topic has `formatted`, `time`, and `age_seconds`; a configured topic with no reported
+value has `status: null` and none of these fields.
+
+`formatted` follows the function metadata: `format_<topic>` (for example
+`format_read`), then `format`, then the value with `unit`, then a matching `state_*`
+name or its `text_*` label, and finally the plain number. A format string that does
+not fit the value falls back to the plain number, with `unit` if set. `time` is
+RFC 3339 in UTC.
 
 History defaults to the last 24 hours and the 500 newest entries. Omit `function_ids`
 or pass an empty list to retrieve all installation topics. History supports a limit
