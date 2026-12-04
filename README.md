@@ -123,9 +123,12 @@ Use `query: "*"` to search all accessible objects. Filter entity categories with
 `types`: `installation`, `device`, or `function`. Metadata filters accept string
 values and support the `*` wildcard.
 
-When supplying `installation_id`, omit `query` or use `"*"`. This mode lists only
-devices and functions in that installation. Search results distinguish the entity
-category (`type`) from the DeviceX or FunctionX model type (`model_type`).
+When supplying `installation_id`, results are limited to devices and functions in
+that installation. With a `query`, the server runs the Lynx text search and keeps the
+installation's matches, so metadata values such as a `location` are found too.
+Without `query`, or with `"*"`, it lists all of the installation's devices and
+functions. Search results distinguish the entity category (`type`) from the DeviceX
+or FunctionX model type (`model_type`).
 
 The server also sends MCP instructions that explain this data model and the typical
 workflow, which helps smaller models choose tools and read results correctly.

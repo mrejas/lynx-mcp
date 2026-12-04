@@ -34,6 +34,18 @@ func (s *Service) SearchObjects(installationID int64, options lynx.SearchOptions
 		return s.searchGlobalObjects(options)
 	}
 
+	if installationID < 0 {
+		return nil, fmt.Errorf("installation_id must be greater than zero")
+	}
+
+	if slices.Contains(options.Types, domain.ObjectTypeInstallation) {
+		return nil, fmt.Errorf("types cannot include installation when installation_id is supplied")
+	}
+
+	if options.Query != "" && options.Query != "*" {
+		return s.searchInstallationQuery(installationID, options)
+	}
+
 	return s.searchInstallationObjects(installationID, options)
 }
 
@@ -43,11 +55,69 @@ func (s *Service) searchGlobalObjects(options lynx.SearchOptions) (*domain.Searc
 		return nil, fmt.Errorf("search Lynx objects: %w", err)
 	}
 
-	output := &domain.SearchObjectsResult{
-		SearchResult: *result,
-		Results:      make([]domain.SearchObjectEntry, len(result.Results)),
+	results, err := s.enrichSearchEntries(result.Results)
+	if err != nil {
+		return nil, err
 	}
 
+	return &domain.SearchObjectsResult{SearchResult: *result, Results: results}, nil
+}
+
+// searchInstallationQuery runs a Lynx text search, which has no installation filter, and keeps
+// only the installation's devices and functions, so that metadata values such as a location are
+// matched. All pages are fetched so that total, limit, and offset describe the filtered results.
+func (s *Service) searchInstallationQuery(installationID int64, options lynx.SearchOptions) (*domain.SearchObjectsResult, error) {
+	limit, offset := options.Limit, options.Offset
+
+	if len(options.Types) == 0 {
+		options.Types = []string{domain.ObjectTypeDevice, domain.ObjectTypeFunction}
+	}
+
+	options.Limit, options.Offset = maxListLimit, 0
+
+	entries := make([]lynx.SearchEntry, 0)
+
+	for {
+		result, err := s.V3Client.Search(&options)
+		if err != nil {
+			return nil, fmt.Errorf("search Lynx objects in installation %d: %w", installationID, err)
+		}
+
+		for _, entry := range result.Results {
+			if entry.Type != domain.ObjectTypeInstallation && entry.InstallationID == installationID {
+				entries = append(entries, entry)
+			}
+		}
+
+		options.Offset += len(result.Results)
+		if len(result.Results) == 0 || int64(options.Offset) >= result.Total {
+			break
+		}
+	}
+
+	total := len(entries)
+	start, end := pageBounds(total, limit, offset)
+	entries = entries[start:end]
+
+	results, err := s.enrichSearchEntries(entries)
+	if err != nil {
+		return nil, err
+	}
+
+	return &domain.SearchObjectsResult{
+		SearchResult: lynx.SearchResult{
+			Total:   int64(total),
+			Limit:   int64(limit),
+			Offset:  int64(offset),
+			Results: entries,
+		},
+		Results: results,
+	}, nil
+}
+
+// enrichSearchEntries adds model types and installations to Lynx search entries.
+func (s *Service) enrichSearchEntries(entries []lynx.SearchEntry) ([]domain.SearchObjectEntry, error) {
+	results := make([]domain.SearchObjectEntry, len(entries))
 	installations := make(map[int64]*lynx.InstallationRow)
 
 	type modelKey struct {
@@ -57,7 +127,7 @@ func (s *Service) searchGlobalObjects(options lynx.SearchOptions) (*domain.Searc
 
 	modelTypes := make(map[modelKey]map[int64]string)
 
-	for i, entry := range result.Results {
+	for i, entry := range entries {
 		installationID, err := getInstallationID(entry)
 		if err != nil {
 			return nil, err
@@ -95,14 +165,14 @@ func (s *Service) searchGlobalObjects(options lynx.SearchOptions) (*domain.Searc
 		}
 
 		entry.Meta = emptyMetaIfNil(entry.Meta)
-		output.Results[i] = domain.SearchObjectEntry{
+		results[i] = domain.SearchObjectEntry{
 			SearchEntry:  entry,
 			ModelType:    modelType,
 			Installation: installation,
 		}
 	}
 
-	return output, nil
+	return results, nil
 }
 
 func (s *Service) loadSearchModelTypes(installationID int64, entityType string) (map[int64]string, error) {
@@ -134,19 +204,8 @@ func (s *Service) loadSearchModelTypes(installationID int64, entityType string) 
 	return modelTypes, nil
 }
 
+// searchInstallationObjects lists all of an installation's devices and functions.
 func (s *Service) searchInstallationObjects(installationID int64, options lynx.SearchOptions) (*domain.SearchObjectsResult, error) {
-	if installationID < 0 {
-		return nil, fmt.Errorf("installation_id must be greater than zero")
-	}
-
-	if options.Query != "" && options.Query != "*" {
-		return nil, fmt.Errorf("query must be omitted or '*' when installation_id is supplied")
-	}
-
-	if slices.Contains(options.Types, domain.ObjectTypeInstallation) {
-		return nil, fmt.Errorf("types cannot include installation when installation_id is supplied")
-	}
-
 	installation, err := s.V2Client.GetInstallationRow(installationID)
 	if err != nil {
 		return nil, fmt.Errorf("load installation %d for scoped search: %w", installationID, err)

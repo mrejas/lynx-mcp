@@ -24,7 +24,6 @@ func TestService_SearchObjects_Validation(t *testing.T) {
 		"negative offset":                         {givenOptions: lynx.SearchOptions{Query: "temperature", Offset: -1}},
 		"blank global query":                      {givenOptions: lynx.SearchOptions{Query: " \t"}},
 		"negative installation":                   {givenInstallationID: -1},
-		"scoped search rejects a query":           {givenInstallationID: 42, givenOptions: lynx.SearchOptions{Query: "temperature"}},
 		"scoped search rejects installation type": {givenInstallationID: 42, givenOptions: lynx.SearchOptions{Types: []string{"installation"}}},
 	}
 
@@ -290,4 +289,134 @@ func TestService_LoadSearchModelTypes(t *testing.T) {
 			assert.Equal(t, tt.wantTypes, gotTypes)
 		})
 	}
+}
+
+func TestService_SearchObjects_InstallationQuery(t *testing.T) {
+	t.Parallel()
+
+	installation := &lynx.InstallationRow{ID: 42}
+	// Lynx returns matches from every accessible installation, two per page.
+	pages := [][]lynx.SearchEntry{
+		{
+			{Type: "installation", ID: 42, Name: "Example Site"},
+			{Type: "device", ID: 9, InstallationID: 42, Meta: lynx.Meta{"location": "bedroom"}},
+		},
+		{
+			{Type: "device", ID: 3, InstallationID: 43, Meta: lynx.Meta{"location": "bedroom"}},
+			{Type: "function", ID: 7, InstallationID: 42, Meta: lynx.Meta{"location": "bedroom"}},
+		},
+		{
+			{Type: "function", ID: 8, InstallationID: 42, Meta: lynx.Meta{}},
+		},
+	}
+	allEntries := []domain.SearchObjectEntry{
+		{SearchEntry: pages[0][1], ModelType: "sensor", Installation: installation},
+		{SearchEntry: pages[1][1], ModelType: "temperature", Installation: installation},
+		{SearchEntry: pages[2][0], ModelType: "humidity", Installation: installation},
+	}
+
+	tests := map[string]struct {
+		givenOptions         lynx.SearchOptions
+		givenSearchErr       error
+		givenInstallationErr error
+		wantTypes            []string
+		wantEntries          []domain.SearchObjectEntry
+		wantTotal            int64
+		wantLimit            int64
+		wantErr              bool
+		wantSearchCalls      int
+	}{
+		"matches from other installations and installations themselves are dropped": {
+			givenOptions: lynx.SearchOptions{Query: "*bedroom*"},
+			wantTypes:    []string{"device", "function"},
+			wantEntries:  allEntries, wantTotal: 3, wantLimit: 100, wantSearchCalls: 3,
+		},
+		"filtered results are paginated": {
+			givenOptions: lynx.SearchOptions{Query: "*bedroom*", Limit: 1, Offset: 1},
+			wantTypes:    []string{"device", "function"},
+			wantEntries:  allEntries[1:2], wantTotal: 3, wantLimit: 1, wantSearchCalls: 3,
+		},
+		"offset beyond filtered results": {
+			givenOptions: lynx.SearchOptions{Query: "*bedroom*", Offset: 10},
+			wantTypes:    []string{"device", "function"},
+			wantEntries:  []domain.SearchObjectEntry{}, wantTotal: 3, wantLimit: 100, wantSearchCalls: 3,
+		},
+		"types and metadata are passed to Lynx": {
+			givenOptions: lynx.SearchOptions{Query: "*bedroom*", Types: []string{"function"}, Metadata: lynx.Meta{"floor": "2"}},
+			wantTypes:    []string{"function"},
+			wantEntries:  allEntries, wantTotal: 3, wantLimit: 100, wantSearchCalls: 3,
+		},
+		"search error": {
+			givenOptions: lynx.SearchOptions{Query: "*bedroom*"}, givenSearchErr: fmt.Errorf("mock error"),
+			wantTypes: []string{"device", "function"}, wantErr: true, wantSearchCalls: 1,
+		},
+		"enrichment error": {
+			givenOptions: lynx.SearchOptions{Query: "*bedroom*"}, givenInstallationErr: fmt.Errorf("mock error"),
+			wantTypes: []string{"device", "function"}, wantErr: true, wantSearchCalls: 3,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			v3 := &v3ClientMock{SearchFunc: func(opts *lynx.SearchOptions) (*lynx.SearchResult, error) {
+				assert.Equal(t, "*bedroom*", opts.Query)
+				assert.Equal(t, tt.wantTypes, opts.Types)
+				assert.Equal(t, tt.givenOptions.Metadata, opts.Metadata)
+				assert.Equal(t, 10_000, opts.Limit)
+				require.Zero(t, opts.Offset%2)
+
+				page := pages[opts.Offset/2]
+
+				return &lynx.SearchResult{Total: 5, Limit: 2, Offset: int64(opts.Offset), Results: page}, tt.givenSearchErr
+			}}
+			v2 := &v2ClientMock{
+				GetInstallationRowFunc: func(id int64) (*lynx.InstallationRow, error) {
+					assert.Equal(t, int64(42), id)
+					return installation, tt.givenInstallationErr
+				},
+				GetDevicesFunc: func(int64, lynx.Filter) (lynx.DeviceList, error) {
+					return lynx.DeviceList{{ID: 9, Type: "sensor"}}, nil
+				},
+				GetFunctionsFunc: func(int64, lynx.Filter) (lynx.FunctionList, error) {
+					return lynx.FunctionList{{ID: 7, Type: "temperature"}, {ID: 8, Type: "humidity"}}, nil
+				},
+			}
+			s := &Service{V2Client: v2, V3Client: v3}
+
+			gotResult, err := s.SearchObjects(42, tt.givenOptions)
+			if tt.wantErr {
+				require.Error(t, err)
+				assert.Nil(t, gotResult)
+			} else {
+				require.NoError(t, err)
+				require.NotNil(t, gotResult)
+				assert.Equal(t, tt.wantTotal, gotResult.Total)
+				assert.Equal(t, tt.wantLimit, gotResult.Limit)
+				assert.Equal(t, int64(tt.givenOptions.Offset), gotResult.Offset)
+				assert.Equal(t, tt.wantEntries, gotResult.Results)
+				require.Len(t, gotResult.SearchResult.Results, len(tt.wantEntries))
+				for i, entry := range tt.wantEntries {
+					assert.Equal(t, entry.SearchEntry, gotResult.SearchResult.Results[i])
+				}
+			}
+			assert.Len(t, v3.SearchCalls(), tt.wantSearchCalls)
+		})
+	}
+}
+
+func TestService_SearchObjects_GlobalWildcard(t *testing.T) {
+	t.Parallel()
+
+	v3 := &v3ClientMock{SearchFunc: func(opts *lynx.SearchOptions) (*lynx.SearchResult, error) {
+		assert.Equal(t, &lynx.SearchOptions{Query: "*", Limit: 100}, opts)
+		return &lynx.SearchResult{Results: []lynx.SearchEntry{}}, nil
+	}}
+	s := &Service{V3Client: v3}
+
+	gotResult, err := s.SearchObjects(0, lynx.SearchOptions{Query: "*"})
+	require.NoError(t, err)
+	assert.Empty(t, gotResult.Results)
+	assert.Len(t, v3.SearchCalls(), 1)
 }

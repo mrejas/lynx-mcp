@@ -32,7 +32,7 @@ func (s *Server) newSearchObjectsTool() (*mcp.Tool, mcp.ToolHandlerFor[searchObj
 	return &mcp.Tool{
 		Name:        "iot_search_objects",
 		Title:       "Search IoT Open Lynx objects",
-		Description: "Search accessible Lynx installations, devices, and functions by name and metadata. Supply installation_id to list that installation's functions and devices directly. Results use type for the entity category and model_type for the DeviceX or FunctionX type; model_type is empty for installations.",
+		Description: "Search accessible Lynx installations, devices, and functions by name and metadata values. Supply installation_id to limit results to that installation's devices and functions; without a query, or with '*', all of them are listed. Results use type for the entity category and model_type for the DeviceX or FunctionX type; model_type is empty for installations.",
 		InputSchema: map[string]any{
 			"type":                 "object",
 			"additionalProperties": false,
@@ -44,12 +44,12 @@ func (s *Server) newSearchObjectsTool() (*mcp.Tool, mcp.ToolHandlerFor[searchObj
 				domain.InstallationIDProperty: map[string]any{
 					"type":        "integer",
 					"minimum":     1,
-					"description": "Optional Lynx installation ID. When supplied, list its functions and devices directly; query must be omitted or '*'.",
+					"description": "Optional Lynx installation ID. When supplied, only that installation's devices and functions are returned. Omit query or use '*' to list all of them.",
 				},
 				"query": map[string]any{
 					"type":        "string",
 					"minLength":   1,
-					"description": "Required when installation_id is omitted. Use '*' to search all accessible objects.",
+					"description": "Free-text query matched against names and metadata values. Surround it with '*' to match anywhere, for example *bedroom*; without '*' it matches values that start with it. Required when installation_id is omitted. Use '*' to search all accessible objects.",
 				},
 				"types": map[string]any{
 					"type": "array",
