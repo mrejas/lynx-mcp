@@ -30,7 +30,7 @@ Descriptive metadata, such as a room or location, is often set on the device and
 Typical workflow:
 1. iot_search_objects with a free-text query surrounded by '*', for example *bedroom* for a room. Without '*' the query only matches values that start with it. The query also matches metadata values. Add installation_id to search only in that installation, or omit query to list everything in it. Use the metadata filter only when you already know the key.
 2. If you found a device, get its functions with iot_get_object (type device).
-3. iot_get_current_values for the latest value, or iot_get_history for older values. Use formatted when telling the user a value; it includes the unit or the state name, such as on or off. time is in UTC, and age_seconds tells how old the latest value is.
+3. iot_get_current_values for the latest value, or iot_get_history for older values, grouped in one series per topic. Use formatted when telling the user a value; it includes the unit or the state name, such as on or off. time is in UTC, and age_seconds tells how old the latest value is.
 4. iot_get_object to see all metadata of a function before calling iot_control_function.
 
 Most tools need both installation_id and a function or device id. Use the IDs from search results; never guess them.`

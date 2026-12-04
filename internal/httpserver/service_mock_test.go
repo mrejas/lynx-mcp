@@ -27,7 +27,7 @@ var _ mcpService = &mcpServiceMock{}
 //			GetCurrentValuesFunc: func(installationID int64, functionIDs []int64) (*domain.CurrentValuesResult, error) {
 //				panic("mock out the GetCurrentValues method")
 //			},
-//			GetHistoryFunc: func(installationID int64, functionIDs []int64, options lynx.LogOptionsV3) (*lynx.V3Log, error) {
+//			GetHistoryFunc: func(installationID int64, functionIDs []int64, options lynx.LogOptionsV3) (*domain.HistoryResult, error) {
 //				panic("mock out the GetHistory method")
 //			},
 //			GetObjectFunc: func(objectType string, objectID int64, installationID int64, includeRelated bool) (*domain.GetObjectResult, error) {
@@ -59,7 +59,7 @@ type mcpServiceMock struct {
 	GetCurrentValuesFunc func(installationID int64, functionIDs []int64) (*domain.CurrentValuesResult, error)
 
 	// GetHistoryFunc mocks the GetHistory method.
-	GetHistoryFunc func(installationID int64, functionIDs []int64, options lynx.LogOptionsV3) (*lynx.V3Log, error)
+	GetHistoryFunc func(installationID int64, functionIDs []int64, options lynx.LogOptionsV3) (*domain.HistoryResult, error)
 
 	// GetObjectFunc mocks the GetObject method.
 	GetObjectFunc func(objectType string, objectID int64, installationID int64, includeRelated bool) (*domain.GetObjectResult, error)
@@ -234,7 +234,7 @@ func (mock *mcpServiceMock) GetCurrentValuesCalls() []struct {
 }
 
 // GetHistory calls GetHistoryFunc.
-func (mock *mcpServiceMock) GetHistory(installationID int64, functionIDs []int64, options lynx.LogOptionsV3) (*lynx.V3Log, error) {
+func (mock *mcpServiceMock) GetHistory(installationID int64, functionIDs []int64, options lynx.LogOptionsV3) (*domain.HistoryResult, error) {
 	if mock.GetHistoryFunc == nil {
 		panic("mcpServiceMock.GetHistoryFunc: method is nil but mcpService.GetHistory was just called")
 	}
