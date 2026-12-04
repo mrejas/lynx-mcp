@@ -69,6 +69,7 @@ func TestServer_MCPHandler(t *testing.T) {
 			require.NotNil(t, initialized.ServerInfo)
 			assert.Equal(t, "lynx-mcp", initialized.ServerInfo.Name)
 			assert.Equal(t, version, initialized.ServerInfo.Version)
+			assert.Equal(t, instructions, initialized.Instructions)
 
 			tools, err := session.ListTools(ctx, nil)
 			require.NoError(t, err)

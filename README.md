@@ -121,6 +121,9 @@ When supplying `installation_id`, omit `query` or use `"*"`. This mode lists onl
 devices and functions in that installation. Search results distinguish the entity
 category (`type`) from the DeviceX or FunctionX model type (`model_type`).
 
+The server also sends MCP instructions that explain this data model and the typical
+workflow, which helps smaller models choose tools and read results correctly.
+
 For example, these are tool names and arguments to send through an MCP client:
 
 ```json
