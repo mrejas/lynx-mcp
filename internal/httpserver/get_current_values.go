@@ -15,7 +15,7 @@ type getCurrentValuesInput struct {
 
 func (s *Server) newGetCurrentValuesTool() (*mcp.Tool, mcp.ToolHandlerFor[getCurrentValuesInput, domain.CurrentValuesResult]) {
 	return &mcp.Tool{
-		Name:        "iot.get_current_values",
+		Name:        "iot_get_current_values",
 		Title:       "Get current function values",
 		Description: "Get the latest known values for every topic configured on the specified Lynx functions. Configured topics with no reported value are returned with null status.",
 		Annotations: &mcp.ToolAnnotations{

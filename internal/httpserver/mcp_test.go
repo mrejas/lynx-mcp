@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"regexp"
 	"testing"
 	"time"
 
@@ -77,14 +78,15 @@ func TestServer_MCPHandler(t *testing.T) {
 			var gotNames []string
 			for _, tool := range tools.Tools {
 				gotNames = append(gotNames, tool.Name)
+				assert.Regexp(t, portableToolName, tool.Name)
 			}
 			assert.ElementsMatch(t, []string{
-				"iot.search_objects", "iot.get_object", "iot.list_schedules", "iot.list_automations",
-				"iot.control_function", "iot.get_history", "iot.get_current_values",
+				"iot_search_objects", "iot_get_object", "iot_list_schedules", "iot_list_automations",
+				"iot_control_function", "iot_get_history", "iot_get_current_values",
 			}, gotNames)
 
 			gotResult, err := session.CallTool(ctx, &mcp.CallToolParams{
-				Name:      "iot.control_function",
+				Name:      "iot_control_function",
 				Arguments: controlFunctionInput{InstallationID: 42, FunctionID: 7, Writes: []domain.ControlWrite{write}},
 			})
 			require.NoError(t, err)
@@ -107,3 +109,6 @@ func TestServer_MCPHandler(t *testing.T) {
 		})
 	}
 }
+
+// Local runtimes and OpenAI-compatible APIs reject tool names outside this pattern.
+var portableToolName = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)

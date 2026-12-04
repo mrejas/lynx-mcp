@@ -142,7 +142,7 @@ func TestServer_NewGetHistoryTool(t *testing.T) {
 			assert.Equal(t, tt.wantOutput, gotOutput)
 			assert.Len(t, service.GetHistoryCalls(), tt.wantCalls)
 			require.NotNil(t, tool)
-			assert.Equal(t, "iot.get_history", tool.Name)
+			assert.Equal(t, "iot_get_history", tool.Name)
 			require.NotNil(t, tool.Annotations)
 			assert.True(t, tool.Annotations.ReadOnlyHint)
 			assert.True(t, tool.Annotations.IdempotentHint)

@@ -28,10 +28,10 @@ A few metadata keys have a fixed meaning:
 Descriptive metadata, such as a room or location, is often set on the device and not on its functions. A function belongs to the place its device is in.
 
 Typical workflow:
-1. iot.search_objects with a free-text query surrounded by '*', for example *bedroom* for a room. Without '*' the query only matches values that start with it. Use the metadata filter only when you already know the key. To list everything in a known installation, give installation_id and omit query.
-2. If you found a device, get its functions with iot.get_object (type device).
-3. iot.get_current_values for the latest value, or iot.get_history for older values. Read the unit and any state names from the function's metadata.
-4. iot.get_object to see all metadata of a function before calling iot.control_function.
+1. iot_search_objects with a free-text query surrounded by '*', for example *bedroom* for a room. Without '*' the query only matches values that start with it. Use the metadata filter only when you already know the key. To list everything in a known installation, give installation_id and omit query.
+2. If you found a device, get its functions with iot_get_object (type device).
+3. iot_get_current_values for the latest value, or iot_get_history for older values. Read the unit and any state names from the function's metadata.
+4. iot_get_object to see all metadata of a function before calling iot_control_function.
 
 Most tools need both installation_id and a function or device id. Use the IDs from search results; never guess them.`
 

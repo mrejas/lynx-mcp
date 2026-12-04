@@ -103,13 +103,18 @@ inspect the schedules in an installation.
 
 | Tool | Purpose | Main inputs |
 | --- | --- | --- |
-| `iot.search_objects` | Search accessible installations, devices, and functions, or list devices and functions in one installation. | `query` or `installation_id`; optional `types`, `metadata`, `limit`, `offset`. |
-| `iot.get_object` | Retrieve an object with its full installation and optional related objects. | `type`, `id`; `installation_id` required for devices and functions; optional `include_related`. |
-| `iot.get_current_values` | Retrieve the latest known values for all configured topics on selected functions. | `installation_id`, nonempty `function_ids`. |
-| `iot.get_history` | Retrieve historical values for selected functions or all installation topics. | `installation_id`; optional `function_ids`, `from`, `to`, `limit`, `aggregation_method`, `aggregation_interval`. |
-| `iot.list_schedules` | Inspect schedule definitions and functions sharing their target topics. | `installation_id`; optional `function_ids`, `topics`, `active`, `executor`, `limit`, `offset`. |
-| `iot.list_automations` | Inspect configured EdgeApp instances, saved configuration, and app details. | `installation_id`; optional `instance_id`, `app_id`, `include_config_options`, `limit`, `offset`. |
-| `iot.control_function` | Submit numeric values to a function's configured writable MQTT topics. | `installation_id`, `function_id`, `writes`; requires control permission. |
+| `iot_search_objects` | Search accessible installations, devices, and functions, or list devices and functions in one installation. | `query` or `installation_id`; optional `types`, `metadata`, `limit`, `offset`. |
+| `iot_get_object` | Retrieve an object with its full installation and optional related objects. | `type`, `id`; `installation_id` required for devices and functions; optional `include_related`. |
+| `iot_get_current_values` | Retrieve the latest known values for all configured topics on selected functions. | `installation_id`, nonempty `function_ids`. |
+| `iot_get_history` | Retrieve historical values for selected functions or all installation topics. | `installation_id`; optional `function_ids`, `from`, `to`, `limit`, `aggregation_method`, `aggregation_interval`. |
+| `iot_list_schedules` | Inspect schedule definitions and functions sharing their target topics. | `installation_id`; optional `function_ids`, `topics`, `active`, `executor`, `limit`, `offset`. |
+| `iot_list_automations` | Inspect configured EdgeApp instances, saved configuration, and app details. | `installation_id`; optional `instance_id`, `app_id`, `include_config_options`, `limit`, `offset`. |
+| `iot_control_function` | Submit numeric values to a function's configured writable MQTT topics. | `installation_id`, `function_id`, `writes`; requires control permission. |
+
+Tool names use underscores, such as `iot_search_objects`, because local model
+runtimes and OpenAI-compatible APIs reject dots in tool names. Earlier versions used
+dotted names such as `iot.search_objects`; update clients and prompts that refer to
+them.
 
 ### Finding and inspecting objects
 
@@ -128,7 +133,7 @@ For example, these are tool names and arguments to send through an MCP client:
 
 ```json
 {
-  "name": "iot.search_objects",
+  "name": "iot_search_objects",
   "arguments": {
     "installation_id": 123,
     "types": ["function"],
@@ -142,7 +147,7 @@ Replace example IDs with IDs from your Lynx environment. To inspect a known func
 
 ```json
 {
-  "name": "iot.get_object",
+  "name": "iot_get_object",
   "arguments": {
     "type": "function",
     "id": 456,
@@ -201,13 +206,13 @@ permissions:
 The control tool remains discoverable when control is disabled, but calls are
 rejected. This permission controls publishing; MQTT still connects at startup.
 
-Before writing, inspect the function with `iot.get_object` to identify its
+Before writing, inspect the function with `iot_get_object` to identify its
 `topic_write` or `topic_write_*` metadata keys and its declared states and bounds.
 A control request uses metadata keys rather than raw MQTT topics:
 
 ```json
 {
-  "name": "iot.control_function",
+  "name": "iot_control_function",
   "arguments": {
     "installation_id": 123,
     "function_id": 456,

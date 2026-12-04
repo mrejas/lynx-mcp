@@ -92,7 +92,7 @@ func isAggregationMethod(method string) bool {
 
 func (s *Server) newGetHistoryTool() (*mcp.Tool, mcp.ToolHandlerFor[getHistoryInput, lynx.V3Log]) {
 	return &mcp.Tool{
-		Name:        "iot.get_history",
+		Name:        "iot_get_history",
 		Title:       "Get function value history",
 		Description: "Get historical values for selected Lynx function topics, or all installation topics when function_ids is empty. Defaults to the last 24 hours and 500 newest entries.",
 		Annotations: &mcp.ToolAnnotations{

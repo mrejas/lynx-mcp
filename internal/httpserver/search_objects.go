@@ -30,7 +30,7 @@ func (i searchObjectsInput) searchOptions() lynx.SearchOptions {
 
 func (s *Server) newSearchObjectsTool() (*mcp.Tool, mcp.ToolHandlerFor[searchObjectsInput, domain.SearchObjectsResult]) {
 	return &mcp.Tool{
-		Name:        "iot.search_objects",
+		Name:        "iot_search_objects",
 		Title:       "Search IoT Open Lynx objects",
 		Description: "Search accessible Lynx installations, devices, and functions by name and metadata. Supply installation_id to list that installation's functions and devices directly. Results use type for the entity category and model_type for the DeviceX or FunctionX type; model_type is empty for installations.",
 		InputSchema: map[string]any{
