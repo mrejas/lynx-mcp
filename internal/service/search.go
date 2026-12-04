@@ -94,6 +94,7 @@ func (s *Service) searchGlobalObjects(options lynx.SearchOptions) (*domain.Searc
 			}
 		}
 
+		entry.Meta = emptyMetaIfNil(entry.Meta)
 		output.Results[i] = domain.SearchObjectEntry{
 			SearchEntry:  entry,
 			ModelType:    modelType,
@@ -214,7 +215,7 @@ func deviceSearchEntry(device *lynx.Device) domain.SearchObjectEntry {
 		InstallationID: device.InstallationID,
 		Created:        device.Created,
 		Updated:        device.Updated,
-		Meta:           device.Meta,
+		Meta:           emptyMetaIfNil(device.Meta),
 		ModelType:      device.Type,
 	}
 }
@@ -226,7 +227,7 @@ func functionSearchEntry(function *lynx.Function) domain.SearchObjectEntry {
 		InstallationID: function.InstallationID,
 		Created:        function.Created,
 		Updated:        function.Updated,
-		Meta:           function.Meta,
+		Meta:           emptyMetaIfNil(function.Meta),
 		ModelType:      function.Type,
 	}
 }

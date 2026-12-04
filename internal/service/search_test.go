@@ -47,11 +47,19 @@ func TestService_SearchObjects_Global(t *testing.T) {
 	secondInstallation := &lynx.InstallationRow{ID: 43}
 	entries := []lynx.SearchEntry{
 		{Type: "installation", ID: 42, Name: "Building"},
-		{Type: "device", ID: 7, InstallationID: 42, Name: "Thermostat"},
+		{Type: "device", ID: 7, InstallationID: 42, Name: "Thermostat", Meta: lynx.Meta{"name": "Thermostat"}},
 		{Type: "device", ID: 8, InstallationID: 42},
 		{Type: "function", ID: 7, InstallationID: 42},
 		{Type: "function", ID: 8, InstallationID: 42},
 		{Type: "function", ID: 7, InstallationID: 43},
+	}
+	// Missing metadata is returned as an empty object.
+	withMeta := func(entry lynx.SearchEntry) lynx.SearchEntry {
+		if entry.Meta == nil {
+			entry.Meta = lynx.Meta{}
+		}
+
+		return entry
 	}
 
 	tests := map[string]struct {
@@ -69,12 +77,12 @@ func TestService_SearchObjects_Global(t *testing.T) {
 		"results are enriched with caches scoped by installation and entity type": {
 			givenEntries: entries,
 			wantResults: []domain.SearchObjectEntry{
-				{SearchEntry: entries[0], Installation: firstInstallation},
-				{SearchEntry: entries[1], ModelType: "thermostat", Installation: firstInstallation},
-				{SearchEntry: entries[2], ModelType: "sensor", Installation: firstInstallation},
-				{SearchEntry: entries[3], ModelType: "temperature", Installation: firstInstallation},
-				{SearchEntry: entries[4], ModelType: "humidity", Installation: firstInstallation},
-				{SearchEntry: entries[5], ModelType: "switch", Installation: secondInstallation},
+				{SearchEntry: withMeta(entries[0]), Installation: firstInstallation},
+				{SearchEntry: withMeta(entries[1]), ModelType: "thermostat", Installation: firstInstallation},
+				{SearchEntry: withMeta(entries[2]), ModelType: "sensor", Installation: firstInstallation},
+				{SearchEntry: withMeta(entries[3]), ModelType: "temperature", Installation: firstInstallation},
+				{SearchEntry: withMeta(entries[4]), ModelType: "humidity", Installation: firstInstallation},
+				{SearchEntry: withMeta(entries[5]), ModelType: "switch", Installation: secondInstallation},
 			},
 			wantInstallationCalls: 2, wantDevicesCalls: 1, wantFunctionsCalls: 2,
 		},
@@ -168,11 +176,11 @@ func TestService_SearchObjects_Installation(t *testing.T) {
 		{ID: 1, InstallationID: 42, Type: "humidity"},
 	}
 	deviceEntries := []domain.SearchObjectEntry{
-		{SearchEntry: lynx.SearchEntry{Type: "device", ID: 2, InstallationID: 42}, ModelType: "thermostat", Installation: installation},
+		{SearchEntry: lynx.SearchEntry{Type: "device", ID: 2, InstallationID: 42, Meta: lynx.Meta{}}, ModelType: "thermostat", Installation: installation},
 		{SearchEntry: lynx.SearchEntry{Type: "device", ID: 9, InstallationID: 42, Created: 100, Updated: 200, Meta: lynx.Meta{"name": "Sensor"}}, ModelType: "sensor", Installation: installation},
 	}
 	functionEntries := []domain.SearchObjectEntry{
-		{SearchEntry: lynx.SearchEntry{Type: "function", ID: 1, InstallationID: 42}, ModelType: "humidity", Installation: installation},
+		{SearchEntry: lynx.SearchEntry{Type: "function", ID: 1, InstallationID: 42, Meta: lynx.Meta{}}, ModelType: "humidity", Installation: installation},
 		{SearchEntry: lynx.SearchEntry{Type: "function", ID: 7, InstallationID: 42, Created: 300, Updated: 400, Meta: lynx.Meta{"name": "Temperature"}}, ModelType: "temperature", Installation: installation},
 	}
 
