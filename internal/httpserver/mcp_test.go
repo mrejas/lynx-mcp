@@ -82,7 +82,7 @@ func TestServer_MCPHandler(t *testing.T) {
 			}
 			assert.ElementsMatch(t, []string{
 				"iot_search_objects", "iot_get_object", "iot_list_schedules", "iot_list_automations",
-				"iot_control_function", "iot_get_history", "iot_get_current_values",
+				"iot_control_function", "iot_get_history", "iot_get_current_values", "iot_get_user",
 			}, gotNames)
 
 			gotResult, err := session.CallTool(ctx, &mcp.CallToolParams{

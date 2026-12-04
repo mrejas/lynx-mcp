@@ -110,6 +110,7 @@ inspect the schedules in an installation.
 | `iot_list_schedules` | Inspect schedule definitions and functions sharing their target topics. | `installation_id`; optional `function_ids`, `topics`, `active`, `executor`, `limit`, `offset`. |
 | `iot_list_automations` | Inspect configured EdgeApp instances, saved configuration, and app details. | `installation_id`; optional `instance_id`, `app_id`, `include_config_options`, `limit`, `offset`. |
 | `iot_control_function` | Submit numeric values to a function's configured writable MQTT topics. | `installation_id`, `function_id`, `writes`; requires control permission. |
+| `iot_get_user` | Retrieve a user by ID, for example from an installation's `users` list. | `id`; other users require the API key to have user list permission. |
 
 Tool names use underscores, such as `iot_search_objects`, because local model
 runtimes and OpenAI-compatible APIs reject dots in tool names. Earlier versions used

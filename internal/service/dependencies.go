@@ -30,4 +30,5 @@ type v2Client interface {
 	GetEdgeApp(appID int64) (*lynx.EdgeApp, error)
 	GetEdgeAppConfigOptions(appID int64, version string) (json.RawMessage, error)
 	Status(installationID int64, topicFilter []string) (lynx.Status, error)
+	GetUsers(filter lynx.Filter) ([]*lynx.User, error)
 }

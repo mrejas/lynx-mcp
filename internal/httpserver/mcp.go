@@ -65,6 +65,9 @@ func (s *Server) mcpHandler() http.Handler {
 	getCurrentValuesTool, getCurrentValuesHandler := s.newGetCurrentValuesTool()
 	mcp.AddTool(server, getCurrentValuesTool, getCurrentValuesHandler)
 
+	getUserTool, getUserHandler := s.newGetUserTool()
+	mcp.AddTool(server, getUserTool, getUserHandler)
+
 	return mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
 		return server
 	}, &mcp.StreamableHTTPOptions{

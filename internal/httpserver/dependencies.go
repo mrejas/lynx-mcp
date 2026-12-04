@@ -18,4 +18,5 @@ type mcpService interface {
 	ControlFunction(ctx context.Context, installationID, functionID int64, writes []domain.ControlWrite) (*domain.ControlFunctionResult, error)
 	GetHistory(installationID int64, functionIDs []int64, options lynx.LogOptionsV3) (*lynx.V3Log, error)
 	GetCurrentValues(installationID int64, functionIDs []int64) (*domain.CurrentValuesResult, error)
+	GetUser(userID int64) (*lynx.User, error)
 }

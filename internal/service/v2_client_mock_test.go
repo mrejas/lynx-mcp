@@ -49,6 +49,9 @@ var _ v2Client = &v2ClientMock{}
 //			GetSchedulesFunc: func(installationID int64, executor string) ([]*lynx.Schedule, error) {
 //				panic("mock out the GetSchedules method")
 //			},
+//			GetUsersFunc: func(filter lynx.Filter) ([]*lynx.User, error) {
+//				panic("mock out the GetUsers method")
+//			},
 //			StatusFunc: func(installationID int64, topicFilter []string) (lynx.Status, error) {
 //				panic("mock out the Status method")
 //			},
@@ -88,6 +91,9 @@ type v2ClientMock struct {
 
 	// GetSchedulesFunc mocks the GetSchedules method.
 	GetSchedulesFunc func(installationID int64, executor string) ([]*lynx.Schedule, error)
+
+	// GetUsersFunc mocks the GetUsers method.
+	GetUsersFunc func(filter lynx.Filter) ([]*lynx.User, error)
 
 	// StatusFunc mocks the Status method.
 	StatusFunc func(installationID int64, topicFilter []string) (lynx.Status, error)
@@ -158,6 +164,11 @@ type v2ClientMock struct {
 			// Executor is the executor argument value.
 			Executor string
 		}
+		// GetUsers holds details about calls to the GetUsers method.
+		GetUsers []struct {
+			// Filter is the filter argument value.
+			Filter lynx.Filter
+		}
 		// Status holds details about calls to the Status method.
 		Status []struct {
 			// InstallationID is the installationID argument value.
@@ -176,6 +187,7 @@ type v2ClientMock struct {
 	lockGetFunctions            sync.RWMutex
 	lockGetInstallationRow      sync.RWMutex
 	lockGetSchedules            sync.RWMutex
+	lockGetUsers                sync.RWMutex
 	lockStatus                  sync.RWMutex
 }
 
@@ -524,6 +536,38 @@ func (mock *v2ClientMock) GetSchedulesCalls() []struct {
 	mock.lockGetSchedules.RLock()
 	calls = mock.calls.GetSchedules
 	mock.lockGetSchedules.RUnlock()
+	return calls
+}
+
+// GetUsers calls GetUsersFunc.
+func (mock *v2ClientMock) GetUsers(filter lynx.Filter) ([]*lynx.User, error) {
+	if mock.GetUsersFunc == nil {
+		panic("v2ClientMock.GetUsersFunc: method is nil but v2Client.GetUsers was just called")
+	}
+	callInfo := struct {
+		Filter lynx.Filter
+	}{
+		Filter: filter,
+	}
+	mock.lockGetUsers.Lock()
+	mock.calls.GetUsers = append(mock.calls.GetUsers, callInfo)
+	mock.lockGetUsers.Unlock()
+	return mock.GetUsersFunc(filter)
+}
+
+// GetUsersCalls gets all the calls that were made to GetUsers.
+// Check the length with:
+//
+//	len(mockedv2Client.GetUsersCalls())
+func (mock *v2ClientMock) GetUsersCalls() []struct {
+	Filter lynx.Filter
+} {
+	var calls []struct {
+		Filter lynx.Filter
+	}
+	mock.lockGetUsers.RLock()
+	calls = mock.calls.GetUsers
+	mock.lockGetUsers.RUnlock()
 	return calls
 }
 
