@@ -13,7 +13,7 @@ import (
 
 // SearchObjects searches accessible objects, or lists objects within a supplied installation.
 func (s *Service) SearchObjects(installationID int64, options lynx.SearchOptions) (*domain.SearchObjectsResult, error) {
-	options.Query = strings.TrimSpace(options.Query)
+	options.Query = matchAnywhere(strings.TrimSpace(options.Query))
 
 	if err := validateSearchTypes(options.Types); err != nil {
 		return nil, err
@@ -28,7 +28,7 @@ func (s *Service) SearchObjects(installationID int64, options lynx.SearchOptions
 
 	if installationID == 0 {
 		if options.Query == "" {
-			return nil, fmt.Errorf("query cannot be empty")
+			return nil, fmt.Errorf("supply query or installation_id; to list installations, call iot_list_installations")
 		}
 
 		return s.searchGlobalObjects(options)
@@ -312,4 +312,14 @@ func validateSearchTypes(types []string) error {
 	}
 
 	return nil
+}
+
+// matchAnywhere surrounds a query without wildcards with '*', because Lynx otherwise matches only
+// values that start with it, which models rarely expect.
+func matchAnywhere(query string) string {
+	if query == "" || strings.Contains(query, "*") {
+		return query
+	}
+
+	return "*" + query + "*"
 }

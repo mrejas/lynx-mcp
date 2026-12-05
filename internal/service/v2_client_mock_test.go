@@ -46,6 +46,9 @@ var _ v2Client = &v2ClientMock{}
 //			GetInstallationRowFunc: func(installationID int64) (*lynx.InstallationRow, error) {
 //				panic("mock out the GetInstallationRow method")
 //			},
+//			GetInstallationsFunc: func(assignedOnly bool) ([]*lynx.Installation, error) {
+//				panic("mock out the GetInstallations method")
+//			},
 //			GetSchedulesFunc: func(installationID int64, executor string) ([]*lynx.Schedule, error) {
 //				panic("mock out the GetSchedules method")
 //			},
@@ -88,6 +91,9 @@ type v2ClientMock struct {
 
 	// GetInstallationRowFunc mocks the GetInstallationRow method.
 	GetInstallationRowFunc func(installationID int64) (*lynx.InstallationRow, error)
+
+	// GetInstallationsFunc mocks the GetInstallations method.
+	GetInstallationsFunc func(assignedOnly bool) ([]*lynx.Installation, error)
 
 	// GetSchedulesFunc mocks the GetSchedules method.
 	GetSchedulesFunc func(installationID int64, executor string) ([]*lynx.Schedule, error)
@@ -157,6 +163,11 @@ type v2ClientMock struct {
 			// InstallationID is the installationID argument value.
 			InstallationID int64
 		}
+		// GetInstallations holds details about calls to the GetInstallations method.
+		GetInstallations []struct {
+			// AssignedOnly is the assignedOnly argument value.
+			AssignedOnly bool
+		}
 		// GetSchedules holds details about calls to the GetSchedules method.
 		GetSchedules []struct {
 			// InstallationID is the installationID argument value.
@@ -186,6 +197,7 @@ type v2ClientMock struct {
 	lockGetFunction             sync.RWMutex
 	lockGetFunctions            sync.RWMutex
 	lockGetInstallationRow      sync.RWMutex
+	lockGetInstallations        sync.RWMutex
 	lockGetSchedules            sync.RWMutex
 	lockGetUsers                sync.RWMutex
 	lockStatus                  sync.RWMutex
@@ -500,6 +512,38 @@ func (mock *v2ClientMock) GetInstallationRowCalls() []struct {
 	mock.lockGetInstallationRow.RLock()
 	calls = mock.calls.GetInstallationRow
 	mock.lockGetInstallationRow.RUnlock()
+	return calls
+}
+
+// GetInstallations calls GetInstallationsFunc.
+func (mock *v2ClientMock) GetInstallations(assignedOnly bool) ([]*lynx.Installation, error) {
+	if mock.GetInstallationsFunc == nil {
+		panic("v2ClientMock.GetInstallationsFunc: method is nil but v2Client.GetInstallations was just called")
+	}
+	callInfo := struct {
+		AssignedOnly bool
+	}{
+		AssignedOnly: assignedOnly,
+	}
+	mock.lockGetInstallations.Lock()
+	mock.calls.GetInstallations = append(mock.calls.GetInstallations, callInfo)
+	mock.lockGetInstallations.Unlock()
+	return mock.GetInstallationsFunc(assignedOnly)
+}
+
+// GetInstallationsCalls gets all the calls that were made to GetInstallations.
+// Check the length with:
+//
+//	len(mockedv2Client.GetInstallationsCalls())
+func (mock *v2ClientMock) GetInstallationsCalls() []struct {
+	AssignedOnly bool
+} {
+	var calls []struct {
+		AssignedOnly bool
+	}
+	mock.lockGetInstallations.RLock()
+	calls = mock.calls.GetInstallations
+	mock.lockGetInstallations.RUnlock()
 	return calls
 }
 

@@ -32,24 +32,20 @@ func (s *Server) newSearchObjectsTool() (*mcp.Tool, mcp.ToolHandlerFor[searchObj
 	return &mcp.Tool{
 		Name:        "iot_search_objects",
 		Title:       "Search IoT Open Lynx objects",
-		Description: "Search accessible Lynx installations, devices, and functions by name and metadata values. Supply installation_id to limit results to that installation's devices and functions; without a query, or with '*', all of them are listed. Results use type for the entity category and model_type for the DeviceX or FunctionX type; model_type is empty for installations.",
+		Description: "Search accessible Lynx installations, devices, and functions by name and metadata values, for example query bedroom or temperature. Supply query, installation_id, or both. With installation_id, only that installation's devices and functions are searched, and without query all of them are listed. Results use type for the object kind (installation, device, or function) and model_type for the Lynx model type; model_type is empty for installations.",
 		InputSchema: map[string]any{
 			"type":                 "object",
 			"additionalProperties": false,
-			"anyOf": []map[string]any{
-				{"required": []string{"query"}},
-				{"required": []string{domain.InstallationIDProperty}},
-			},
 			"properties": map[string]any{
 				domain.InstallationIDProperty: map[string]any{
 					"type":        "integer",
 					"minimum":     1,
-					"description": "Optional Lynx installation ID. When supplied, only that installation's devices and functions are returned. Omit query or use '*' to list all of them.",
+					"description": "Installation ID from iot_list_installations. Limits results to that installation's devices and functions. Omit query to list all of them.",
 				},
 				"query": map[string]any{
 					"type":        "string",
 					"minLength":   1,
-					"description": "Free-text query matched against names and metadata values. Surround it with '*' to match anywhere, for example *bedroom*; without '*' it matches values that start with it. Required when installation_id is omitted. Use '*' to search all accessible objects.",
+					"description": "Text to find in names and metadata values, for example bedroom. It matches anywhere in a value. Add '*' yourself only for other patterns, such as bed* for a prefix match. Use '*' alone to search all accessible objects. Required when installation_id is omitted.",
 				},
 				"types": map[string]any{
 					"type": "array",

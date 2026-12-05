@@ -11,6 +11,7 @@ import (
 
 //go:generate go tool moq -out service_mock_test.go . mcpService
 type mcpService interface {
+	ListInstallations() (*domain.ListInstallationsResult, error)
 	SearchObjects(installationID int64, options lynx.SearchOptions) (*domain.SearchObjectsResult, error)
 	GetObject(objectType string, objectID, installationID int64, includeRelated bool) (*domain.GetObjectResult, error)
 	ListSchedules(installationID int64, options service.ScheduleOptions) (*domain.ListSchedulesResult, error)

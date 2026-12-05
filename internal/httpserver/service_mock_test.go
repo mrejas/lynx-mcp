@@ -39,6 +39,9 @@ var _ mcpService = &mcpServiceMock{}
 //			ListAutomationsFunc: func(installationID int64, options service.AutomationOptions) (*domain.ListAutomationsResult, error) {
 //				panic("mock out the ListAutomations method")
 //			},
+//			ListInstallationsFunc: func() (*domain.ListInstallationsResult, error) {
+//				panic("mock out the ListInstallations method")
+//			},
 //			ListSchedulesFunc: func(installationID int64, options service.ScheduleOptions) (*domain.ListSchedulesResult, error) {
 //				panic("mock out the ListSchedules method")
 //			},
@@ -69,6 +72,9 @@ type mcpServiceMock struct {
 
 	// ListAutomationsFunc mocks the ListAutomations method.
 	ListAutomationsFunc func(installationID int64, options service.AutomationOptions) (*domain.ListAutomationsResult, error)
+
+	// ListInstallationsFunc mocks the ListInstallations method.
+	ListInstallationsFunc func() (*domain.ListInstallationsResult, error)
 
 	// ListSchedulesFunc mocks the ListSchedules method.
 	ListSchedulesFunc func(installationID int64, options service.ScheduleOptions) (*domain.ListSchedulesResult, error)
@@ -128,6 +134,9 @@ type mcpServiceMock struct {
 			// Options is the options argument value.
 			Options service.AutomationOptions
 		}
+		// ListInstallations holds details about calls to the ListInstallations method.
+		ListInstallations []struct {
+		}
 		// ListSchedules holds details about calls to the ListSchedules method.
 		ListSchedules []struct {
 			// InstallationID is the installationID argument value.
@@ -143,14 +152,15 @@ type mcpServiceMock struct {
 			Options lynx.SearchOptions
 		}
 	}
-	lockControlFunction  sync.RWMutex
-	lockGetCurrentValues sync.RWMutex
-	lockGetHistory       sync.RWMutex
-	lockGetObject        sync.RWMutex
-	lockGetUser          sync.RWMutex
-	lockListAutomations  sync.RWMutex
-	lockListSchedules    sync.RWMutex
-	lockSearchObjects    sync.RWMutex
+	lockControlFunction   sync.RWMutex
+	lockGetCurrentValues  sync.RWMutex
+	lockGetHistory        sync.RWMutex
+	lockGetObject         sync.RWMutex
+	lockGetUser           sync.RWMutex
+	lockListAutomations   sync.RWMutex
+	lockListInstallations sync.RWMutex
+	lockListSchedules     sync.RWMutex
+	lockSearchObjects     sync.RWMutex
 }
 
 // ControlFunction calls ControlFunctionFunc.
@@ -382,6 +392,33 @@ func (mock *mcpServiceMock) ListAutomationsCalls() []struct {
 	mock.lockListAutomations.RLock()
 	calls = mock.calls.ListAutomations
 	mock.lockListAutomations.RUnlock()
+	return calls
+}
+
+// ListInstallations calls ListInstallationsFunc.
+func (mock *mcpServiceMock) ListInstallations() (*domain.ListInstallationsResult, error) {
+	if mock.ListInstallationsFunc == nil {
+		panic("mcpServiceMock.ListInstallationsFunc: method is nil but mcpService.ListInstallations was just called")
+	}
+	callInfo := struct {
+	}{}
+	mock.lockListInstallations.Lock()
+	mock.calls.ListInstallations = append(mock.calls.ListInstallations, callInfo)
+	mock.lockListInstallations.Unlock()
+	return mock.ListInstallationsFunc()
+}
+
+// ListInstallationsCalls gets all the calls that were made to ListInstallations.
+// Check the length with:
+//
+//	len(mockedmcpService.ListInstallationsCalls())
+func (mock *mcpServiceMock) ListInstallationsCalls() []struct {
+} {
+	var calls []struct {
+	}
+	mock.lockListInstallations.RLock()
+	calls = mock.calls.ListInstallations
+	mock.lockListInstallations.RUnlock()
 	return calls
 }
 

@@ -103,6 +103,7 @@ inspect the schedules in an installation.
 
 | Tool | Purpose | Main inputs |
 | --- | --- | --- |
+| `iot_list_installations` | List the installations the API key can access, with ID, name, time zone, and organization. | None. |
 | `iot_search_objects` | Search accessible installations, devices, and functions, or list devices and functions in one installation. | `query` or `installation_id`; optional `types`, `metadata`, `limit`, `offset`. |
 | `iot_get_object` | Retrieve an object with its full installation and optional related objects. | `type`, `id`; `installation_id` required for devices and functions; optional `include_related`. |
 | `iot_get_current_values` | Retrieve the latest known values for all configured topics on selected functions. | `installation_id`, nonempty `function_ids`. |
@@ -119,7 +120,12 @@ them.
 
 ### Finding and inspecting objects
 
-Use `query: "*"` to search all accessible objects. Filter entity categories with
+Start with `iot_list_installations` to get installation IDs; it takes no arguments.
+
+A `query` matches anywhere in names and metadata values: the server surrounds a
+query without `*` with wildcards, so `bedroom` is sent to Lynx as `*bedroom*`. A
+query that already contains `*`, such as `bed*`, is sent unchanged. Use
+`query: "*"` to search all accessible objects. Filter entity categories with
 `types`: `installation`, `device`, or `function`. Metadata filters accept string
 values and support the `*` wildcard.
 
@@ -130,8 +136,21 @@ Without `query`, or with `"*"`, it lists all of the installation's devices and
 functions. Search results distinguish the entity category (`type`) from the DeviceX
 or FunctionX model type (`model_type`).
 
-The server also sends MCP instructions that explain this data model and the typical
-workflow, which helps smaller models choose tools and read results correctly.
+The server also sends MCP instructions that explain this data model and the
+typical workflow. They open with a short quick start for smaller models, followed by
+the details that larger models use.
+
+Tool input schemas avoid top-level `anyOf`, `oneOf`, and `allOf`, which many local
+model runtimes and OpenAI-compatible APIs reject. Rules such as "supply `query` or
+`installation_id`" are checked by the server instead, and the error tells the model
+what to call.
+
+#### Smaller models
+
+Some MCP clients hide tools behind their own search layer, such as `tool_search`,
+`tool_describe`, and `tool_call`. Small models often fail to use that layer and
+never reach the Lynx tools. If your client allows it, load this server's tools
+directly; there are only nine of them.
 
 For example, these are tool names and arguments to send through an MCP client:
 

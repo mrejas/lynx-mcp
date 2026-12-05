@@ -115,7 +115,7 @@ func TestService_SearchObjects_Global(t *testing.T) {
 
 			searchResult := &lynx.SearchResult{Total: 50, Limit: 100, Offset: 5, Results: tt.givenEntries}
 			v3 := &v3ClientMock{SearchFunc: func(opts *lynx.SearchOptions) (*lynx.SearchResult, error) {
-				assert.Equal(t, &lynx.SearchOptions{Query: "temperature", Types: []string{"device", "function", "installation"}, Limit: 100, Offset: 5, Metadata: lynx.Meta{"floor": "2"}}, opts)
+				assert.Equal(t, &lynx.SearchOptions{Query: "*temperature*", Types: []string{"device", "function", "installation"}, Limit: 100, Offset: 5, Metadata: lynx.Meta{"floor": "2"}}, opts)
 				return searchResult, tt.givenSearchErr
 			}}
 			v2 := &v2ClientMock{
@@ -419,4 +419,28 @@ func TestService_SearchObjects_GlobalWildcard(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, gotResult.Results)
 	assert.Len(t, v3.SearchCalls(), 1)
+}
+
+func TestMatchAnywhere(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		givenQuery string
+		wantQuery  string
+	}{
+		"empty query stays empty":      {givenQuery: "", wantQuery: ""},
+		"plain query matches anywhere": {givenQuery: "bedroom", wantQuery: "*bedroom*"},
+		"leading wildcard is kept":     {givenQuery: "*room", wantQuery: "*room"},
+		"trailing wildcard is kept":    {givenQuery: "bed*", wantQuery: "bed*"},
+		"lone wildcard is kept":        {givenQuery: "*", wantQuery: "*"},
+		"query with spaces is wrapped": {givenQuery: "living room", wantQuery: "*living room*"},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.wantQuery, matchAnywhere(tt.givenQuery))
+		})
+	}
 }

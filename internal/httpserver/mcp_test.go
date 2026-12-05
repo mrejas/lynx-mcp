@@ -79,9 +79,14 @@ func TestServer_MCPHandler(t *testing.T) {
 			for _, tool := range tools.Tools {
 				gotNames = append(gotNames, tool.Name)
 				assert.Regexp(t, portableToolName, tool.Name)
+				schema, ok := tool.InputSchema.(map[string]any)
+				require.True(t, ok)
+				for _, keyword := range []string{"anyOf", "oneOf", "allOf"} {
+					assert.NotContains(t, schema, keyword, "%s: many local runtimes reject top-level %s", tool.Name, keyword)
+				}
 			}
 			assert.ElementsMatch(t, []string{
-				"iot_search_objects", "iot_get_object", "iot_list_schedules", "iot_list_automations",
+				"iot_list_installations", "iot_search_objects", "iot_get_object", "iot_list_schedules", "iot_list_automations",
 				"iot_control_function", "iot_get_history", "iot_get_current_values", "iot_get_user",
 			}, gotNames)
 
