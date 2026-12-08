@@ -77,8 +77,13 @@ func (s *Server) newListSchedulesTool() (*mcp.Tool, mcp.ToolHandlerFor[listSched
 			ReadOnlyHint:   true,
 			IdempotentHint: true,
 		},
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input listSchedulesInput) (*mcp.CallToolResult, domain.ListSchedulesResult, error) {
-		output, err := s.Service.ListSchedules(input.InstallationID, service.ScheduleOptions{
+	}, func(_ context.Context, req *mcp.CallToolRequest, input listSchedulesInput) (*mcp.CallToolResult, domain.ListSchedulesResult, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, domain.ListSchedulesResult{}, err
+		}
+
+		output, err := svc.ListSchedules(input.InstallationID, service.ScheduleOptions{
 			FunctionIDs: input.FunctionIDs,
 			Topics:      input.Topics,
 			Active:      input.Active,

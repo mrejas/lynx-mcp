@@ -18,6 +18,20 @@ type Config struct {
 	HTTP        HTTPConfig        `mapstructure:"http"`
 	Lynx        LynxConfig        `mapstructure:"lynx"`
 	Permissions PermissionsConfig `mapstructure:"permissions"`
+	OAuth2      OAuth2Config      `mapstructure:"oauth2"`
+}
+
+// OAuth2Config makes the server an OAuth 2.0 protected resource. Each MCP client then
+// signs in with Lynx and calls the server with its own Lynx access token, which the
+// server uses for the Lynx requests it makes on the client's behalf.
+type OAuth2Config struct {
+	Enabled bool `mapstructure:"enabled"`
+	// Resource is the public URL of the MCP endpoint, such as https://mcp.example.com/mcp.
+	Resource string `mapstructure:"resource"`
+	// AuthorizationServer is the issuer URL of the Lynx OAuth 2.0 authorization server.
+	AuthorizationServer string `mapstructure:"authorization_server"`
+	// Scopes are the scopes that clients should request from Lynx.
+	Scopes []string `mapstructure:"scopes"`
 }
 
 // PermissionsConfig controls access to operations that change objects or states.
@@ -48,17 +62,49 @@ type MQTTConfig struct {
 	ClientID string `mapstructure:"client_id"`
 }
 
-// Validate checks the HTTP and Lynx configuration.
+// Validate checks the HTTP, Lynx, and OAuth 2.0 configuration.
 func (c *Config) Validate() error {
 	if err := c.HTTP.Validate(); err != nil {
 		return fmt.Errorf("http config invalid: %w", err)
 	}
 
-	if err := c.Lynx.Validate(); err != nil {
+	if !c.OAuth2.Enabled {
+		if err := c.Lynx.Validate(); err != nil {
+			return fmt.Errorf("lynx config invalid: %w", err)
+		}
+
+		return nil
+	}
+
+	if err := c.OAuth2.Validate(); err != nil {
+		return fmt.Errorf("oauth2 config invalid: %w", err)
+	}
+
+	if err := validateHTTPURL("api_base", c.Lynx.APIBase); err != nil {
 		return fmt.Errorf("lynx config invalid: %w", err)
 	}
 
+	// Every client authenticates with its own token. A configured key would go
+	// unused, so it most likely means the configuration is mixed up.
+	if c.Lynx.APIKey != "" {
+		return fmt.Errorf("lynx config invalid: api_key must be empty when oauth2 is enabled")
+	}
+
+	// Control publishes over MQTT, which still uses one shared connection.
+	if c.Permissions.AllowControl {
+		return fmt.Errorf("permissions.allow_control is not supported when oauth2 is enabled")
+	}
+
 	return nil
+}
+
+// Validate checks the resource and authorization server URLs.
+func (c *OAuth2Config) Validate() error {
+	if err := validateHTTPURL("resource", c.Resource); err != nil {
+		return err
+	}
+
+	return validateHTTPURL("authorization_server", c.AuthorizationServer)
 }
 
 // Validate checks the API credentials, base URL, and MQTT configuration.
@@ -67,15 +113,8 @@ func (c *LynxConfig) Validate() error {
 		return fmt.Errorf("api_key can not be empty")
 	}
 
-	apiBase, err := url.ParseRequestURI(c.APIBase)
-	if err != nil || apiBase.Scheme == "" || apiBase.Host == "" {
-		return fmt.Errorf("api_base must be an absolute URL")
-	}
-
-	switch apiBase.Scheme {
-	case "http", "https":
-	default:
-		return fmt.Errorf("api_base must use HTTP or HTTPS")
+	if err := validateHTTPURL("api_base", c.APIBase); err != nil {
+		return err
 	}
 
 	if err := c.MQTT.Validate(); err != nil {
@@ -83,6 +122,20 @@ func (c *LynxConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func validateHTTPURL(name, value string) error {
+	parsed, err := url.ParseRequestURI(value)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return fmt.Errorf("%s must be an absolute URL", name)
+	}
+
+	switch parsed.Scheme {
+	case "http", "https":
+		return nil
+	default:
+		return fmt.Errorf("%s must use HTTP or HTTPS", name)
+	}
 }
 
 // Validate checks the broker URL scheme and MQTT client ID.

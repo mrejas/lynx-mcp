@@ -5,16 +5,39 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/modelcontextprotocol/go-sdk/auth"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/modelcontextprotocol/go-sdk/oauthex"
 
 	"lynx-mcp/internal/config"
+	"lynx-mcp/internal/oauth"
 )
+
+// protectedResourcePath is where RFC 9728 protected resource metadata is served.
+const protectedResourcePath = "/.well-known/oauth-protected-resource"
 
 // Server exposes the Lynx service through MCP over HTTP.
 type Server struct {
+	// Service serves every request when OAuth2 is nil.
 	Service mcpService
+	// ServiceForToken creates a service that calls Lynx with a client's access token.
+	// It is required when OAuth2 is set.
+	ServiceForToken func(token string) mcpService
+	// OAuth2 requires a Lynx access token on every MCP request when set.
+	OAuth2 *OAuth2
+}
+
+// OAuth2 configures the server as an OAuth 2.0 protected resource.
+type OAuth2 struct {
+	// Verifier checks bearer tokens. The TokenInfo it returns must carry the token; see oauth.Token.
+	Verifier auth.TokenVerifier
+	// Metadata is served as protected resource metadata. Metadata.Resource is the public MCP URL.
+	Metadata *oauthex.ProtectedResourceMetadata
 }
 
 // Open serves HTTP requests until the context is canceled or the server fails.
@@ -61,7 +84,60 @@ func (s *Server) routes() http.Handler {
 	routes := chi.NewRouter()
 	routes.Use(middleware.Logger)
 
-	routes.Handle("/mcp", s.mcpHandler())
+	if s.OAuth2 == nil {
+		routes.Handle("/mcp", s.mcpHandler())
+
+		return routes
+	}
+
+	metadataURL, metadataPath := protectedResourceMetadataURL(s.OAuth2.Metadata.Resource)
+	metadataHandler := auth.ProtectedResourceMetadataHandler(s.OAuth2.Metadata)
+	routes.Handle(metadataPath, metadataHandler)
+
+	if metadataPath != protectedResourcePath {
+		routes.Handle(protectedResourcePath, metadataHandler)
+	}
+
+	requireToken := auth.RequireBearerToken(s.OAuth2.Verifier, &auth.RequireBearerTokenOptions{
+		ResourceMetadataURL: metadataURL,
+		// Lynx tokens are opaque and the userinfo response has no expiry; the verifier
+		// rechecks each token with Lynx after a short cache period instead.
+		AllowMissingExpiration: true,
+	})
+	routes.Handle("/mcp", requireToken(s.mcpHandler()))
 
 	return routes
+}
+
+// protectedResourceMetadataURL returns the RFC 9728 metadata URL for a resource, and its path.
+// The resource is validated by config, so it is an absolute URL.
+func protectedResourceMetadataURL(resource string) (string, string) {
+	parsed, err := url.Parse(resource)
+	if err != nil {
+		return "", protectedResourcePath
+	}
+
+	path := protectedResourcePath + strings.TrimSuffix(parsed.EscapedPath(), "/")
+	metadata := url.URL{Scheme: parsed.Scheme, Host: parsed.Host, Path: path}
+
+	return metadata.String(), path
+}
+
+// service returns the service to use for a tool call.
+func (s *Server) service(req *mcp.CallToolRequest) (mcpService, error) {
+	if s.OAuth2 == nil {
+		return s.Service, nil
+	}
+
+	var info *auth.TokenInfo
+	if req != nil && req.Extra != nil {
+		info = req.Extra.TokenInfo
+	}
+
+	token, ok := oauth.Token(info)
+	if !ok || s.ServiceForToken == nil {
+		return nil, errors.New("the request has no verified Lynx access token")
+	}
+
+	return s.ServiceForToken(token), nil
 }

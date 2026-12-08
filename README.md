@@ -65,9 +65,13 @@ the configuration before connecting to Lynx.
 | `http.idle_timeout` | Maximum time an idle HTTP connection stays open. |
 | `http.shutdown_timeout` | Time allowed for graceful HTTP shutdown. |
 | `lynx.api_base` | Absolute HTTP or HTTPS base URL for the Lynx API. |
-| `lynx.api_key` | API key used by the server to authenticate with Lynx. |
+| `lynx.api_key` | API key used by the server to authenticate with Lynx. Must be empty when `oauth2.enabled` is `true`. |
 | `lynx.mqtt.broker` | MQTT broker URL, including scheme and port. |
 | `lynx.mqtt.client_id` | Nonempty MQTT client identifier, unique to each running server instance. |
+| `oauth2.enabled` | Requires each MCP client to sign in with Lynx using OAuth 2.0 instead of using `lynx.api_key`. MQTT settings are then not used. |
+| `oauth2.resource` | Public URL of the MCP endpoint, as clients connect to it. |
+| `oauth2.authorization_server` | Issuer URL of the Lynx OAuth 2.0 authorization server. |
+| `oauth2.scopes` | Scopes that clients should request, published in the protected resource metadata. |
 
 All HTTP timeout values must be positive durations, such as `5s` or `1m`.
 
@@ -222,10 +226,58 @@ prove historical execution, or calculate schedule execution times.
 
 ## Permissions and security
 
-The server uses one configured Lynx API key for all MCP clients. Its HTTP endpoint
-does not implement client authentication or TLS. Bind to loopback for local use;
+By default, the server uses one configured Lynx API key for all MCP clients. Its HTTP
+endpoint then does not implement client authentication or TLS. Bind to loopback for local use;
 for shared access, put it behind an authenticated HTTPS reverse proxy and restrict
 network access. Connected clients share the access granted by the configured key.
+
+With `oauth2.enabled`, each client instead signs in with its own Lynx account, as
+described in [Signing in with OAuth 2.0](#signing-in-with-oauth-20).
+
+### Signing in with OAuth 2.0
+
+In OAuth 2.0 mode, the server is a protected resource (RFC 9728) and Lynx is the
+authorization server. An MCP client that calls `/mcp` without a token gets `401` with a
+`WWW-Authenticate` header pointing to `/.well-known/oauth-protected-resource/mcp`. The
+client then signs the user in with Lynx (authorization code with PKCE) and sends the
+Lynx access token as `Authorization: Bearer`. The server checks each token against the
+Lynx userinfo endpoint, caches the result for one minute, and calls Lynx with the
+user's own token, so Lynx decides what each user can see.
+
+```yaml
+lynx:
+  api_base: "https://lynx.example.com"
+  # api_key must be empty: every client uses its own token.
+oauth2:
+  enabled: true
+  # Public URL of the MCP endpoint, as clients connect to it.
+  resource: "https://mcp.example.com/mcp"
+  # Issuer of the Lynx authorization server, usually the same as api_base.
+  authorization_server: "https://lynx.example.com"
+  scopes: ["openid", "offline_access"]
+```
+
+In this mode MQTT is not used, and `permissions.allow_control` must be `false`; per-user
+control is not implemented yet.
+
+Lynx has no dynamic client registration, so register an OAuth 2.0 client in Lynx
+(Admin → OAuth2 clients) with the exact redirect URI the MCP client uses, and give the
+client its ID. For Claude Code with a fixed callback port:
+
+```sh
+claude mcp add --transport http --client-id <lynx-client-id> --callback-port 47123 \
+  lynx https://mcp.example.com/mcp
+```
+
+Register `http://localhost:47123/callback` as the redirect URI, then run `/mcp` in
+Claude Code and choose Authenticate.
+
+Limitations:
+
+- Lynx tokens have no audience, so the server cannot check that a token was issued
+  for it. Any valid Lynx access token is accepted.
+- Lynx does not let public clients (PKCE without a client secret) use refresh tokens,
+  so clients must sign in again when the access token expires.
 
 ### Enabling control
 

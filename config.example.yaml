@@ -19,3 +19,11 @@ lynx:
     broker: "ssl://lynx.iotopen.se:8883"
     # Use a different MQTT client ID for each running MCP server.
     client_id: "lynx-mcp-unique-instance"
+
+# Optional: let each MCP client sign in with its own Lynx account instead of using
+# api_key. Requires an empty api_key and allow_control: false. See the README.
+# oauth2:
+#   enabled: true
+#   resource: "https://mcp.example.com/mcp"
+#   authorization_server: "https://lynx.iotopen.se"
+#   scopes: ["openid", "offline_access"]

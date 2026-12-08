@@ -79,8 +79,13 @@ func (s *Server) newSearchObjectsTool() (*mcp.Tool, mcp.ToolHandlerFor[searchObj
 			ReadOnlyHint:   true,
 			IdempotentHint: true,
 		},
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input searchObjectsInput) (*mcp.CallToolResult, domain.SearchObjectsResult, error) {
-		output, err := s.Service.SearchObjects(input.InstallationID, input.searchOptions())
+	}, func(_ context.Context, req *mcp.CallToolRequest, input searchObjectsInput) (*mcp.CallToolResult, domain.SearchObjectsResult, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, domain.SearchObjectsResult{}, err
+		}
+
+		output, err := svc.SearchObjects(input.InstallationID, input.searchOptions())
 		if err != nil {
 			return nil, domain.SearchObjectsResult{}, err
 		}

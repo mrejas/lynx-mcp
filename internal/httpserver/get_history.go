@@ -101,13 +101,18 @@ func (s *Server) newGetHistoryTool() (*mcp.Tool, mcp.ToolHandlerFor[getHistoryIn
 			ReadOnlyHint:   true,
 			IdempotentHint: true,
 		},
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input getHistoryInput) (*mcp.CallToolResult, domain.HistoryResult, error) {
+	}, func(_ context.Context, req *mcp.CallToolRequest, input getHistoryInput) (*mcp.CallToolResult, domain.HistoryResult, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, domain.HistoryResult{}, err
+		}
+
 		options, err := input.logOptions()
 		if err != nil {
 			return nil, domain.HistoryResult{}, err
 		}
 
-		output, err := s.Service.GetHistory(input.InstallationID, input.FunctionIDs, options)
+		output, err := svc.GetHistory(input.InstallationID, input.FunctionIDs, options)
 		if err != nil {
 			return nil, domain.HistoryResult{}, err
 		}

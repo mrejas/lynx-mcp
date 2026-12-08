@@ -64,8 +64,13 @@ func (s *Server) newControlFunctionTool() (*mcp.Tool, mcp.ToolHandlerFor[control
 			IdempotentHint:  false,
 			DestructiveHint: &destructive,
 		},
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, input controlFunctionInput) (*mcp.CallToolResult, domain.ControlFunctionResult, error) {
-		output, err := s.Service.ControlFunction(ctx, input.InstallationID, input.FunctionID, input.Writes)
+	}, func(ctx context.Context, req *mcp.CallToolRequest, input controlFunctionInput) (*mcp.CallToolResult, domain.ControlFunctionResult, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, domain.ControlFunctionResult{}, err
+		}
+
+		output, err := svc.ControlFunction(ctx, input.InstallationID, input.FunctionID, input.Writes)
 		if err != nil {
 			if output == nil {
 				return nil, domain.ControlFunctionResult{}, err

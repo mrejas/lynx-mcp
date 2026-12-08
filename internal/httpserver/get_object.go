@@ -50,10 +50,15 @@ func (s *Server) newGetObjectTool() (*mcp.Tool, mcp.ToolHandlerFor[getObjectInpu
 			ReadOnlyHint:   true,
 			IdempotentHint: true,
 		},
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input getObjectInput) (*mcp.CallToolResult, domain.GetObjectResult, error) {
+	}, func(_ context.Context, req *mcp.CallToolRequest, input getObjectInput) (*mcp.CallToolResult, domain.GetObjectResult, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, domain.GetObjectResult{}, err
+		}
+
 		includeRelated := input.IncludeRelated == nil || *input.IncludeRelated
 
-		output, err := s.Service.GetObject(input.Type, input.ID, input.InstallationID, includeRelated)
+		output, err := svc.GetObject(input.Type, input.ID, input.InstallationID, includeRelated)
 		if err != nil {
 			return nil, domain.GetObjectResult{}, err
 		}

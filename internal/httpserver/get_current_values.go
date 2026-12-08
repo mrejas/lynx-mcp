@@ -22,8 +22,13 @@ func (s *Server) newGetCurrentValuesTool() (*mcp.Tool, mcp.ToolHandlerFor[getCur
 			ReadOnlyHint:   true,
 			IdempotentHint: true,
 		},
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input getCurrentValuesInput) (*mcp.CallToolResult, domain.CurrentValuesResult, error) {
-		output, err := s.Service.GetCurrentValues(input.InstallationID, input.FunctionIDs)
+	}, func(_ context.Context, req *mcp.CallToolRequest, input getCurrentValuesInput) (*mcp.CallToolResult, domain.CurrentValuesResult, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, domain.CurrentValuesResult{}, err
+		}
+
+		output, err := svc.GetCurrentValues(input.InstallationID, input.FunctionIDs)
 		if err != nil {
 			return nil, domain.CurrentValuesResult{}, err
 		}

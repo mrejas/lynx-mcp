@@ -32,8 +32,13 @@ func (s *Server) newGetUserTool() (*mcp.Tool, mcp.ToolHandlerFor[getUserInput, l
 			ReadOnlyHint:   true,
 			IdempotentHint: true,
 		},
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input getUserInput) (*mcp.CallToolResult, lynx.User, error) {
-		output, err := s.Service.GetUser(input.ID)
+	}, func(_ context.Context, req *mcp.CallToolRequest, input getUserInput) (*mcp.CallToolResult, lynx.User, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, lynx.User{}, err
+		}
+
+		output, err := svc.GetUser(input.ID)
 		if err != nil {
 			return nil, lynx.User{}, err
 		}

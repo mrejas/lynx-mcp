@@ -24,8 +24,13 @@ func (s *Server) newListInstallationsTool() (*mcp.Tool, mcp.ToolHandlerFor[listI
 			ReadOnlyHint:   true,
 			IdempotentHint: true,
 		},
-	}, func(_ context.Context, _ *mcp.CallToolRequest, _ listInstallationsInput) (*mcp.CallToolResult, domain.ListInstallationsResult, error) {
-		output, err := s.Service.ListInstallations()
+	}, func(_ context.Context, req *mcp.CallToolRequest, _ listInstallationsInput) (*mcp.CallToolResult, domain.ListInstallationsResult, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, domain.ListInstallationsResult{}, err
+		}
+
+		output, err := svc.ListInstallations()
 		if err != nil {
 			return nil, domain.ListInstallationsResult{}, err
 		}

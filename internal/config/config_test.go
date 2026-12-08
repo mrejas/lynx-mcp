@@ -25,6 +25,11 @@ func TestConfig_Validate(t *testing.T) {
 		APIKey:  "test-key",
 		MQTT:    config.MQTTConfig{Broker: "tcp://localhost:1883", ClientID: "test-client"},
 	}
+	oauth2 := config.OAuth2Config{
+		Enabled:             true,
+		Resource:            "https://mcp.example.com/mcp",
+		AuthorizationServer: "https://lynx.example.com",
+	}
 
 	tests := map[string]struct {
 		givenConfig config.Config
@@ -43,6 +48,38 @@ func TestConfig_Validate(t *testing.T) {
 		"invalid Lynx config": {
 			givenConfig: config.Config{HTTP: http},
 			wantErr:     true,
+		},
+		"valid with OAuth 2.0": {
+			givenConfig: config.Config{HTTP: http, Lynx: config.LynxConfig{APIBase: lynx.APIBase}, OAuth2: oauth2},
+		},
+		"OAuth 2.0 with a shared API key": {
+			givenConfig: config.Config{HTTP: http, Lynx: config.LynxConfig{APIBase: lynx.APIBase, APIKey: lynx.APIKey}, OAuth2: oauth2},
+			wantErr:     true,
+		},
+		"OAuth 2.0 with control enabled": {
+			givenConfig: config.Config{
+				HTTP: http, Lynx: config.LynxConfig{APIBase: lynx.APIBase}, OAuth2: oauth2,
+				Permissions: config.PermissionsConfig{AllowControl: true},
+			},
+			wantErr: true,
+		},
+		"OAuth 2.0 without an API base": {
+			givenConfig: config.Config{HTTP: http, OAuth2: oauth2},
+			wantErr:     true,
+		},
+		"OAuth 2.0 without a resource": {
+			givenConfig: config.Config{
+				HTTP: http, Lynx: config.LynxConfig{APIBase: lynx.APIBase},
+				OAuth2: config.OAuth2Config{Enabled: true, AuthorizationServer: oauth2.AuthorizationServer},
+			},
+			wantErr: true,
+		},
+		"OAuth 2.0 without an authorization server": {
+			givenConfig: config.Config{
+				HTTP: http, Lynx: config.LynxConfig{APIBase: lynx.APIBase},
+				OAuth2: config.OAuth2Config{Enabled: true, Resource: oauth2.Resource},
+			},
+			wantErr: true,
 		},
 		"invalid nested MQTT config": {
 			givenConfig: config.Config{HTTP: http, Lynx: config.LynxConfig{APIBase: lynx.APIBase, APIKey: lynx.APIKey}},

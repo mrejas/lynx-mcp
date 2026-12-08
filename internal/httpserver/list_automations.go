@@ -67,10 +67,15 @@ func (s *Server) newListAutomationsTool() (*mcp.Tool, mcp.ToolHandlerFor[listAut
 			ReadOnlyHint:   true,
 			IdempotentHint: true,
 		},
-	}, func(_ context.Context, _ *mcp.CallToolRequest, input listAutomationsInput) (*mcp.CallToolResult, domain.ListAutomationsResult, error) {
+	}, func(_ context.Context, req *mcp.CallToolRequest, input listAutomationsInput) (*mcp.CallToolResult, domain.ListAutomationsResult, error) {
+		svc, err := s.service(req)
+		if err != nil {
+			return nil, domain.ListAutomationsResult{}, err
+		}
+
 		includeConfigOptions := input.IncludeConfigOptions == nil || *input.IncludeConfigOptions
 
-		output, err := s.Service.ListAutomations(input.InstallationID, service.AutomationOptions{
+		output, err := svc.ListAutomations(input.InstallationID, service.AutomationOptions{
 			InstanceID:           input.InstanceID,
 			AppID:                input.AppID,
 			IncludeConfigOptions: includeConfigOptions,
